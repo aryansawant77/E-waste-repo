@@ -1,0 +1,582 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Canteen Menu - Filter & Order</title>
+    <!-- Load Tailwind CSS for utility styling -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@100..900&display=swap');
+        body { font-family: 'Inter', sans-serif; }
+
+        /* --- Custom CSS from style.css (for realism) --- */
+        
+        /* --- Global Layout Grid (Matching Dashboard Structure) --- */
+        #main-layout {
+            display: grid;
+            /* On desktop: 250px wide sidebar on the left */
+            grid-template-columns: 250px 1fr;
+            min-height: 100vh;
+        }
+
+        /* Hide sidebar on mobile */
+        @media (max-width: 768px) { 
+            #main-layout {
+                grid-template-columns: 1fr; /* Single column layout */
+            }
+            .sidebar {
+                display: none; 
+            }
+        }
+
+        /* --- Sidebar Styling (Dark Blue matching Dashboard) --- */
+        .sidebar {
+            background-color: #1f2937; /* Very Dark Slate */
+            color: #ffffff;
+            box-shadow: 2px 0 5px rgba(0, 0, 0, 0.1);
+        }
+
+        .nav-item {
+            display: flex;
+            align-items: center;
+            padding: 0.75rem 1rem;
+            border-radius: 0.75rem; 
+            color: #9ca3af; /* Light gray text */
+            font-weight: 500;
+            transition: background-color 0.2s, color 0.2s;
+        }
+
+        .nav-item:hover {
+            background-color: #374151;
+            color: #ffffff;
+        }
+
+        /* Specific styling for the Menu item to show it's the current page */
+        .nav-item.active {
+            /* Use transparent or a slight hover color for the inactive state */
+            color: #9ca3af; 
+        }
+        .nav-item.active:hover {
+            background-color: #374151;
+        }
+
+        /* Styling to mimic the blue dashboard link style */
+        .nav-item.active-dashboard {
+            background-color: #3b82f6; /* Dashboard Blue */
+            color: #ffffff;
+            font-weight: 700;
+        }
+
+        /* --- Blue Header Section (Matching Today's Specials Banner) --- */
+        .blue-header {
+            background-color: #3b82f6; /* Dashboard Blue */
+            border-bottom-left-radius: 2rem; /* Large rounded corners */
+            border-bottom-right-radius: 2rem;
+            padding-bottom: 2rem;
+        }
+
+        /* --- Filter Bar Styling (Updated Shadow for Realism) --- */
+        .filter-bar {
+            background-color: #ffffff;
+            border: 1px solid #e5e7eb;
+            /* Softer, more realistic shadow */
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.08), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+        }
+
+        .filter-select {
+            padding: 0.75rem 1.25rem;
+            border-radius: 0.5rem;
+            border: 1px solid #d1d5db;
+            background-color: #f9fafb;
+            font-weight: 500;
+            cursor: pointer;
+            appearance: none; 
+            background-image: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" width="16" height="16"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>');
+            background-repeat: no-repeat;
+            background-position: right 1rem center;
+            padding-right: 2.5rem;
+        }
+
+        .filter-button {
+            padding: 0.75rem 1.25rem;
+            border-radius: 0.5rem;
+            font-weight: 600;
+            transition: background-color 0.2s, box-shadow 0.2s;
+            border: none;
+            cursor: pointer;
+        }
+
+        /* Updated styling for the available button to look more pronounced */
+        .filter-button.available-active {
+            background-color: #10b981; /* Green color */
+            color: white;
+            box-shadow: 0 4px 10px rgba(16, 185, 129, 0.3);
+        }
+
+        /* Resetting the primary button class for filters to match the hover effect */
+        .filter-button:not(.available-active) {
+            background-color: #f3f4f6;
+            color: #4b5563;
+        }
+
+        .filter-button:not(.available-active):hover {
+            background-color: #e5e7eb;
+        }
+
+        /* Range Slider Styling */
+        .range-slider {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 100%;
+            height: 8px;
+            background: #d1d5db;
+            outline: none;
+            border-radius: 4px;
+        }
+
+        .range-slider::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 18px;
+            height: 18px;
+            background: #3b82f6;
+            cursor: pointer;
+            border-radius: 50%;
+            box-shadow: 0 0 5px rgba(59, 130, 246, 0.5);
+        }
+
+        .range-slider::-moz-range-thumb {
+            width: 18px;
+            height: 18px;
+            background: #3b82f6;
+            cursor: pointer;
+            border-radius: 50%;
+        }
+    </style>
+</head>
+<body class="min-h-screen">
+
+    <div id="main-layout">
+        <!-- Sidebar (Matching the Dark Dashboard Sidebar) -->
+        <aside class="sidebar p-6 sm:p-4">
+            <div class="flex items-center mb-10 pl-2">
+                 <div class="w-8 h-8 bg-indigo-500 rounded-full flex items-center justify-center mr-2 text-white font-bold text-lg">C</div>
+                <h1 class="text-white text-2xl font-bold">Canteen</h1>
+            </div>
+            
+            <nav class="space-y-3">
+                <a href="#" class="nav-item active-dashboard">
+                    <svg class="w-5 h-5 mr-3" fill="currentColor" viewBox="0 0 20 20" xmlns="http://www.w3.org/2000/svg"><path d="M10.707 2.293a1 1 0 00-1.414 0l-7 7a1 1 0 001.414 1.414L4 10.414V17a1 1 0 001 1h2a1 1 0 001-1v-2a1 1 0 011-1h2a1 1 0 011 1v2a1 1 0 001 1h2a1 1 0 001-1v-6.586l.293.293a1 1 0 001.414-1.414l-7-7z"></path></svg>
+                    Dashboard
+                </a>
+                <a href="#" class="nav-item active">
+                    <svg class="w-5 h-5 mr-3" fill="currentColor" viewBox="0 0 20 20" xmlns="http://www.w3.org/2000/svg"><path d="M5 3a2 2 0 00-2 2v10a2 2 0 002 2h2.5c.67 0 1.34-.05 2-.15V5.15c-.66-.1-1.33-.15-2-.15H5zm12 0h-2.5c-.67 0-1.34.05-2 .15v9.7c.66.1 1.33.15 2 .15H17a2 2 0 002-2V5a2 2 0 00-2-2zM9 5.15V14.85a1 1 0 002 0V5.15a1 1 0 00-2 0z"></path></svg>
+                    Menu
+                </a>
+                <a href="#" class="nav-item">
+                    <svg class="w-5 h-5 mr-3" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z"></path></svg>
+                    My Orders
+                </a>
+                <div class="pt-8 mt-auto">
+                    <a href="#" class="nav-item">
+                        <svg class="w-5 h-5 mr-3" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3v-4a3 3 0 013-3h3a3 3 0 013 3v1"></path></svg>
+                        Logout
+                    </a>
+                </div>
+            </nav>
+        </aside>
+
+        <!-- Main Content Area -->
+        <main class="main-content bg-gray-100">
+            <!-- Blue Header Section (Matching Today's Specials Banner) -->
+            <div class="blue-header p-6 sm:p-10 mb-8 rounded-bl-3xl rounded-br-3xl shadow-xl">
+                <header class="mb-6">
+                    <h2 class="text-3xl font-extrabold text-white">Find Your Next Meal</h2>
+                    <p class="text-lg text-indigo-200">Filter, sort, and save your favorites.</p>
+                </header>
+
+                <!-- Search Bar -->
+                <div class="relative shadow-lg rounded-xl">
+                    <input type="text" id="search-input" placeholder="Search by name or description..."
+                           class="w-full p-4 border-2 border-indigo-100 rounded-xl focus:ring-indigo-500 focus:border-indigo-500 transition-all pl-12 text-lg text-gray-800"
+                           oninput="applyFiltersAndSort()">
+                    <svg class="absolute left-4 top-1/2 transform -translate-y-1/2 w-5 h-5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path></svg>
+                </div>
+            </div>
+
+            <div class="px-6 sm:px-10">
+                 <!-- Filters & Sorting Controls -->
+                <div class="filter-bar p-4 rounded-xl shadow-lg mb-8">
+                    <h3 class="text-lg font-bold text-indigo-800 mb-4">Refine Menu</h3>
+
+                    <div class="flex flex-wrap items-center gap-4">
+                        <!-- Category Filter (Veg/Non-Veg) -->
+                        <select id="filter-category" class="filter-select" onchange="applyFiltersAndSort()">
+                            <option value="all">All Items</option>
+                            <option value="Veg">🌱 Vegetarian</option>
+                            <option value="Non-Veg">🍖 Non-Vegetarian</option>
+                            <option value="Beverages">🥤 Beverages</option>
+                        </select>
+
+                        <!-- Price Range Filter -->
+                        <div class="flex items-center space-x-3 bg-indigo-50 p-2 rounded-lg border border-indigo-200">
+                            <label class="text-sm text-indigo-700 font-medium whitespace-nowrap">Max Price: ₹<span id="price-value" class="font-bold">250</span></label>
+                            <input type="range" id="filter-price" min="40" max="250" value="250" step="10" 
+                                   oninput="document.getElementById('price-value').textContent = this.value; applyFiltersAndSort()" class="range-slider">
+                        </div>
+
+                        <!-- Availability Filter -->
+                        <button id="filter-availability" onclick="toggleAvailabilityFilter(this)" class="filter-button bg-gray-200 text-gray-700 hover:bg-gray-300">
+                            Show Available Only
+                        </button>
+
+                        <!-- Sorting -->
+                        <select id="sort-by" class="filter-select ml-auto" onchange="applyFiltersAndSort()">
+                            <option value="popularity">⭐ Sort by: Popularity</option>
+                            <option value="newest">🆕 Sort by: Newest Item</option>
+                            <option value="price-low">⬇ Price (Low to High)</option>
+                            <option value="price-high">⬆ Price (High to Low)</option>
+                        </select>
+                    </div>
+                </div>
+
+                <!-- Menu Items Grid -->
+                <div id="menu-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-8 pb-10">
+                    <!-- Menu cards will be dynamically inserted here by menu.js -->
+                </div>
+            </div>
+
+
+            <!-- Custom Modal/Alert for messages (No browser alert()) -->
+            <div id="message-modal" class="hidden fixed inset-0 bg-gray-900 bg-opacity-80 flex items-center justify-center z-50 transition-opacity">
+                <div class="bg-white p-6 rounded-xl shadow-2xl max-w-sm w-full transform transition-all scale-100 duration-300">
+                    <p id="modal-text" class="text-center text-xl font-semibold text-gray-800 mb-4"></p>
+                    <button onclick="document.getElementById('message-modal').classList.add('hidden')" class="w-full py-2 bg-indigo-600 text-white font-semibold rounded-lg hover:bg-indigo-700 transition">
+                        Close
+                    </button>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- JavaScript Logic -->
+    <script>
+        // --- Mock Data ---
+        // Using colorful and distinct placeholder images that visually mimic high-quality food photos for a realistic feel.
+        const menuItems = [
+            { 
+                id: 1, 
+                name: "Chole Bhature", 
+                price: 120.00, 
+                category: "Veg", 
+                rating: 4.7, 
+                availability: 15, 
+                newest: true, 
+                description: "Classic North Indian staple, served hot.", 
+                image: "https://placehold.co/200x120/8b5cf6/ffffff?text=Chole+Bhature" // Violet/White - Mimics rich curry/bread texture
+            },
+            { 
+                id: 2, 
+                name: "Masala Dosa", 
+                price: 90.00, 
+                category: "Veg", 
+                rating: 4.8, 
+                availability: 5, 
+                newest: false, 
+                description: "South Indian crepe with spiced potato filling.", 
+                image: "https://placehold.co/200x120/f6ad55/000000?text=Masala+Dosa" // Orange/Black - Mimics golden dosa color
+            },
+            { 
+                id: 3, 
+                name: "Masala Chai", 
+                price: 40.00, 
+                category: "Beverages", 
+                rating: 4.9, 
+                availability: 50, 
+                newest: true, 
+                description: "Hot, spiced Indian tea, perfect for a break.", 
+                image: "https://placehold.co/200x120/543310/ffffff?text=Masala+Chai" // Brown/White - Mimics tea color
+            },
+            { 
+                id: 4, 
+                name: "Chicken Thali", 
+                price: 180.00, 
+                category: "Non-Veg", 
+                rating: 4.6, 
+                availability: 30, 
+                newest: false, 
+                description: "Complete meal with rice, roti, curry, and dessert.", 
+                image: "https://placehold.co/200x120/4c51bf/ffffff?text=Chicken+Thali" // Dark Blue/White - Mimics a full platter
+            },
+            { 
+                id: 5, 
+                name: "Paneer Tikka Roll", 
+                price: 110.00, 
+                category: "Veg", 
+                rating: 4.4, 
+                availability: 22, 
+                newest: true, 
+                description: "Grilled paneer wrapped in soft bread.", 
+                image: "https://placehold.co/200x120/ecc94b/333333?text=Paneer+Roll" // Yellow/Black - Mimics grilled food
+            },
+            { 
+                id: 6, 
+                name: "Egg Curry & Rice", 
+                price: 150.00, 
+                category: "Non-Veg", 
+                rating: 4.3, 
+                availability: 0, 
+                newest: true, 
+                description: "Rich egg curry served with steamed rice.", 
+                image: "https://placehold.co/200x120/808080/ffffff?text=Egg+Curry" // Grey/White - Mimics a slightly less colorful dish
+            },
+            { 
+                id: 7, 
+                name: "Fresh Lime Soda", 
+                price: 60.00, 
+                category: "Beverages", 
+                rating: 3.9, 
+                availability: 100, 
+                newest: false, 
+                description: "Refreshing sweet and salty soda.", 
+                image: "https://placehold.co/200x120/38b2ac/ffffff?text=Lime+Soda" // Teal/White - Mimics a cool beverage
+            },
+            { 
+                id: 8, 
+                name: "Vada Pav", 
+                price: 50.00, 
+                category: "Veg", 
+                rating: 4.1, 
+                availability: 40, 
+                newest: false, 
+                description: "Mumbai's famous potato fritter in a bun.", 
+                image: "https://placehold.co/200x120/c0392b/ffffff?text=Vada+Pav" // Deep Red/White - Mimics street food
+            },
+            { 
+                id: 9, 
+                name: "Chicken Burger", 
+                price: 140.00, 
+                category: "Non-Veg", 
+                rating: 4.5, 
+                availability: 18, 
+                newest: true, 
+                description: "Grilled chicken patty in a sesame bun.", 
+                image: "https://placehold.co/200x120/2ecc71/ffffff?text=Chicken+Burger" // Green/White - Mimics fresh fast food
+            },
+        ];
+
+        // --- State and DOM References ---
+        const menuGrid = document.getElementById('menu-grid');
+        const searchInput = document.getElementById('search-input');
+        const filterCategory = document.getElementById('filter-category');
+        const filterPrice = document.getElementById('filter-price');
+        const filterAvailabilityBtn = document.getElementById('filter-availability');
+        const sortBy = document.getElementById('sort-by');
+        const messageModal = document.getElementById('message-modal');
+        const modalText = document.getElementById('modal-text');
+
+        // State for filtering
+        let showOnlyAvailable = false;
+        let favoriteItemIds = new Set(); // Use a Set to store favorite item IDs
+
+        /**
+         * Creates the HTML for a single menu item card.
+         * @param {object} item - The menu item object.
+         * @returns {string} - HTML string for the card.
+         */
+        function createMenuItemCard(item) {
+            const isFavorite = favoriteItemIds.has(item.id);
+            const availabilityClass = item.availability > 0 ? 'text-green-600' : 'text-red-500';
+            const availabilityText = item.availability > 0 ? `In Stock (${item.availability})` : 'Sold Out';
+            
+            // Heart icon styling
+            const favoriteIcon = isFavorite ? '❤' : '🤍';
+            const favoriteColorClass = isFavorite ? 'text-red-500' : 'text-gray-400';
+
+            return `
+                <div class="bg-white border border-gray-200 rounded-xl shadow-lg hover:shadow-xl transition duration-300 transform hover:-translate-y-0.5 overflow-hidden">
+                    <!-- Image Section -->
+                    <img src="${item.image}" alt="${item.name}" 
+                         class="w-full h-40 object-cover"
+                         onerror="this.onerror=null; this.src='https://placehold.co/200x120/e5e7eb/6b7280?text=Food+Item';">
+                    
+                    <div class="p-4 flex flex-col">
+                        <!-- Title and Favorite -->
+                        <div class="flex justify-between items-start mb-2">
+                            <h3 class="text-xl font-extrabold text-gray-900">${item.name}</h3>
+                            <button onclick="toggleFavorite(${item.id})" class="text-3xl ${favoriteColorClass} transition duration-150 transform hover:scale-110">
+                                ${favoriteIcon}
+                            </button>
+                        </div>
+                        
+                        <p class="text-xs font-semibold ${item.category === 'Veg' ? 'text-green-500' : (item.category === 'Non-Veg' ? 'text-red-500' : 'text-indigo-500')}">${item.category}</p>
+                        <p class="text-gray-600 mt-1 text-sm flex-grow mb-3">${item.description}</p>
+                        
+                        <!-- Footer: Price, Rating, and Action -->
+                        <div class="flex justify-between items-center pt-3 border-t border-gray-100">
+                            <div>
+                                <span class="text-2xl font-black text-indigo-600">₹${item.price.toFixed(2)}</span>
+                                <div class="flex items-center text-sm text-yellow-500 mt-0.5">
+                                    <span class="mr-1 font-bold">⭐ ${item.rating}</span>
+                                </div>
+                            </div>
+                            
+                            <div class="text-right">
+                                <p class="text-xs font-semibold ${availabilityClass} mb-1">${availabilityText}</p>
+                                <button 
+                                    onclick="showModal('Item added to cart: ${item.name}. Now proceed to checkout!')" 
+                                    class="px-4 py-1.5 bg-indigo-600 text-white text-sm font-semibold rounded-full hover:bg-indigo-700 transition disabled:bg-gray-400 disabled:cursor-not-allowed shadow-md hover:shadow-lg"
+                                    ${item.availability === 0 ? 'disabled' : ''}>
+                                    Add to Cart
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        /**
+         * Toggles the 'showOnlyAvailable' state and updates the button style.
+         * @param {HTMLButtonElement} button - The availability filter button element.
+         */
+        function toggleAvailabilityFilter(button) {
+            showOnlyAvailable = !showOnlyAvailable;
+            
+            if (showOnlyAvailable) {
+                button.classList.add('available-active');
+                button.classList.remove('bg-gray-200', 'text-gray-700', 'hover:bg-gray-300');
+                button.textContent = 'Showing Available (Click to show all)';
+            } else {
+                button.classList.remove('available-active');
+                button.classList.add('bg-gray-200', 'text-gray-700', 'hover:bg-gray-300');
+                button.textContent = 'Show Available Only';
+            }
+            applyFiltersAndSort();
+        }
+
+        /**
+         * Toggles the favorite status of an item and re-renders the menu.
+         * @param {number} itemId - The ID of the item.
+         */
+        function toggleFavorite(itemId) {
+            if (favoriteItemIds.has(itemId)) {
+                favoriteItemIds.delete(itemId);
+                showModal('Item removed from Favorites!');
+            } else {
+                favoriteItemIds.add(itemId);
+                showModal('Item added to Favorites! ❤');
+            }
+            // Re-render to update the heart icon immediately
+            renderMenu(applyFilters());
+        }
+
+        /**
+         * Applies all active filters (search, category, price, availability).
+         * @returns {Array<object>} - The filtered list of menu items.
+         */
+        function applyFilters() {
+            let filteredItems = [...menuItems];
+            
+            const searchTerm = searchInput.value.toLowerCase();
+            const category = filterCategory.value;
+            const maxPrice = parseFloat(filterPrice.value);
+
+            // 1. Search Filter
+            if (searchTerm) {
+                filteredItems = filteredItems.filter(item => 
+                    item.name.toLowerCase().includes(searchTerm) ||
+                    item.description.toLowerCase().includes(searchTerm)
+                );
+            }
+
+            // 2. Category Filter 
+            if (category !== 'all') {
+                filteredItems = filteredItems.filter(item => item.category === category);
+            }
+            
+            // 3. Price Range Filter
+            filteredItems = filteredItems.filter(item => item.price <= maxPrice);
+
+            // 4. Availability Filter
+            if (showOnlyAvailable) {
+                filteredItems = filteredItems.filter(item => item.availability > 0);
+            }
+
+            return filteredItems;
+        }
+
+        /**
+         * Applies the selected sorting order to the filtered list.
+         * @param {Array<object>} items - The list of items to sort.
+         * @returns {Array<object>} - The sorted list.
+         */
+        function applySorting(items) {
+            const sortType = sortBy.value;
+
+            items.sort((a, b) => {
+                switch (sortType) {
+                    case 'popularity':
+                        return b.rating - a.rating; // High to Low
+                    case 'newest':
+                        // Prioritize true (newest) over false
+                        return (b.newest === a.newest) ? 0 : b.newest ? 1 : -1;
+                    case 'price-low':
+                        return a.price - b.price;
+                    case 'price-high':
+                        return b.price - a.price;
+                    default:
+                        return 0;
+                }
+            });
+            return items;
+        }
+
+        /**
+         * Main function to combine filtering, sorting, and rendering.
+         */
+        function applyFiltersAndSort() {
+            const filteredItems = applyFilters();
+            const finalItems = applySorting(filteredItems);
+            renderMenu(finalItems);
+        }
+
+        /**
+         * Renders the menu items to the DOM.
+         * @param {Array<object>} items - The final list of items to display.
+         */
+        function renderMenu(items) {
+            menuGrid.innerHTML = ''; // Clear existing content
+            
+            if (items.length === 0) {
+                menuGrid.innerHTML = '<p class="col-span-full text-center text-2xl text-gray-500 p-10 bg-white rounded-xl shadow-lg">😔 No items match your criteria. Please try adjusting your filters or search term.</p>';
+                return;
+            }
+
+            items.forEach(item => {
+                const cardHtml = createMenuItemCard(item);
+                menuGrid.innerHTML += cardHtml;
+            });
+        }
+
+        /**
+         * Displays a custom message modal.
+         * @param {string} message - The message to display.
+         */
+        function showModal(message) {
+            modalText.textContent = message;
+            messageModal.classList.remove('hidden');
+        }
+
+
+        // --- Initialization ---
+        document.addEventListener('DOMContentLoaded', () => {
+            // Initial render when the page loads
+            applyFiltersAndSort();
+        });
+    </script>
+
+
+</body>
+</html>
